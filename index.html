@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BioRhythm — Kalkulator & Panduan Siklus Tidur</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Outfit:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'deepOcean': '#143D60',    /* Dark Navy Blue */
+                        'marineBlue': '#27667B',   /* Slate Teal Blue */
+                        'mintLeaf': '#A0C878',     /* Sage Olive Green */
+                        'softMint': '#DDEB9D',     /* Pale Lime Cream */
+                        'softSky': '#F4F8DF',      /* Light Tint */
+                    },
+                    fontFamily: {
+                        'display': ['Outfit', 'sans-serif'],
+                        'sans': ['Plus Jakarta Sans', 'sans-serif'],
+                        'serif': ['Playfair Display', 'Cinzel', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(180deg, #DDEB9D 0%, #F4F9E3 45%, #E8F1F2 100%);
+        }
+        h1, h2, h3, .font-heading {
+            font-family: 'Outfit', sans-serif;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(12px);
+            border: 1.5px solid rgba(39, 102, 123, 0.25);
+        }
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(20, 61, 96, 0.12), 0 8px 10px -6px rgba(160, 200, 120, 0.2);
+        }
+        .gradient-emerald-blue {
+            background: linear-gradient(135deg, #143D60 0%, #27667B 100%);
+        }
+        .text-gradient {
+            background: linear-gradient(90deg, #143D60 0%, #27667B 55%, #6A994E 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Custom Range Slider untuk Cahaya Biru */
+        input[type=range].blue-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 10px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #A0C878 0%, #27667B 50%, #143D60 100%);
+            outline: none;
+        }
+        input[type=range].blue-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #DDEB9D;
+            border: 3px solid #143D60;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+        }
+
+        /* ================= SPLASH SCREEN ANIMATION CSS ================= */
+        #splash-overlay {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 9999;
+            background: linear-gradient(
+                180deg,
+                #133B5C 0%,
+                #1D5473 35%,
+                #4E8276 58%,
+                #A0C878 67%,
+                #DDEB9D 71%,
+                #DDEB9D 100%
+            );
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            transition: opacity 0.8s ease, visibility 0.8s ease;
+            cursor: pointer;
+        }
+        #splash-overlay.splash-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .horizon-line {
+            position: absolute;
+            top: 70%;
+            left: 0;
+            width: 100%;
+            height: 1.5px;
+            background-color: rgba(39, 102, 123, 0.45);
+            z-index: 2;
+        }
+
+        #sky-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 70%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Kilatan Cahaya Pembuka (00:00 - 00:02) */
+        .initial-sparkle {
+            position: absolute;
+            top: 42%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            width: 120px;
+            height: 120px;
+            z-index: 5;
+            pointer-events: none;
+            animation: sparkleFlash 2.2s ease-in-out forwards;
+        }
+
+        @keyframes sparkleFlash {
+            0% { transform: translate(-50%, -50%) scale(0.2) rotate(0deg); opacity: 0; }
+            30% { transform: translate(-50%, -50%) scale(1.25) rotate(18deg); opacity: 1; }
+            75% { transform: translate(-50%, -50%) scale(0.8) rotate(35deg); opacity: 0.9; }
+            100% { transform: translate(-50%, -50%) scale(0) rotate(45deg); opacity: 0; }
+        }
+
+        /* Bulan Pixel Art + Transformasi Geometri (Dilatasi + Rotasi + Translasi) */
+        .moon-wrapper {
+            position: absolute;
+            top: 39%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0) rotate(-35deg);
+            width: 210px;
+            height: 210px;
+            z-index: 4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: moonEntrance 2.2s cubic-bezier(0.22, 1, 0.36, 1) 1.9s forwards,
+                       moonFloat 4s ease-in-out 4.1s infinite alternate;
+        }
+
+        @keyframes moonEntrance {
+            0% { transform: translate(-50%, -50%) scale(0.15) rotate(-40deg); opacity: 0; }
+            60% { transform: translate(-50%, -50%) scale(1.08) rotate(5deg); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        @keyframes moonFloat {
+            0% { transform: translate(-50%, -50%) translateY(0px) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) translateY(-8px) rotate(2deg); }
+        }
+
+        .pixel-moon-svg {
+            width: 100%;
+            height: 100%;
+            shape-rendering: crispEdges;
+            filter: drop-shadow(0 6px 18px rgba(255, 224, 102, 0.25));
+        }
+
+        .pixel-star {
+            animation: starPulse 1.8s ease-in-out infinite alternate;
+        }
+        .pixel-star:nth-child(2) { animation-delay: 0.4s; }
+        .pixel-star:nth-child(3) { animation-delay: 0.8s; }
+        .pixel-star:nth-child(4) { animation-delay: 1.2s; }
+
+        @keyframes starPulse {
+            0% { opacity: 0.65; transform: scale(0.95); }
+            100% { opacity: 1; transform: scale(1.05); }
+        }
+
+        /* Teks Utama "BioRhytm" di Atas Garis Horizon */
+        .splash-brand-title {
+            position: absolute;
+            top: calc(70% - 48px);
+            left: 50%;
+            transform: translateX(-50%) translateY(15px);
+            font-family: 'Playfair Display', 'Cinzel', Georgia, serif;
+            font-size: clamp(2.1rem, 4.5vw, 3.2rem);
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: #27667B;
+            opacity: 0;
+            z-index: 4;
+            user-select: none;
+            animation: titleReveal 1.2s ease-out 4.8s forwards;
+        }
+
+        /* Refleksi Geometri (Pencerminan Sumbu X) di Bawah Garis Horizon */
+        .splash-brand-reflection {
+            position: absolute;
+            top: calc(70% + 4px);
+            left: 50%;
+            transform: translateX(-50%) scaleY(-1) translateY(15px);
+            font-family: 'Playfair Display', 'Cinzel', Georgia, serif;
+            font-size: clamp(2.1rem, 4.5vw, 3.2rem);
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: rgba(39, 102, 123, 0.32);
+            opacity: 0;
+            z-index: 3;
+            user-select: none;
+            mask-image: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0) 90%);
+            -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0) 90%);
+            animation: reflectionReveal 1.4s ease-out 5.5s forwards;
+        }
+
+        @keyframes titleReveal {
+            0% { opacity: 0; transform: translateX(-50%) translateY(18px); }
+            100% { opacity: 1; transform: translateX(-50%) translateY(0px); }
+        }
+
+        @keyframes reflectionReveal {
+            0% { opacity: 0; transform: translateX(-50%) scaleY(-1) translateY(18px); }
+            50% { opacity: 1; transform: translateX(-50%) scaleY(-1) translateY(0px); }
+            100% { opacity: 0.35; transform: translateX(-50%) scaleY(-1) translateY(0px); }
+        }
+    </style>
+</head>
+<body class="text-[#143D60] antialiased selection:bg-[#A0C878] selection:text-[#143D60]">
+
+    <!-- ==================== SPLASH SCREEN OVERLAY (10 DETIK) ==================== -->
+    <div id="splash-overlay" onclick="dismissSplash()" title="Klik di mana saja untuk langsung masuk">
+        <!-- Kanvas Langit Malam -->
+        <canvas id="sky-canvas"></canvas>
+
+        <!-- Kilatan Cahaya Pembuka -->
+        <svg class="initial-sparkle" viewBox="0 0 100 100">
+            <defs>
+                <radialGradient id="glowGrad" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1"/>
+                    <stop offset="40%" stop-color="#E0F7FA" stop-opacity="0.6"/>
+                    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+                </radialGradient>
+            </defs>
+            <circle cx="50" cy="50" r="35" fill="url(#glowGrad)"/>
+            <polygon points="50,5 53,46 95,50 53,54 50,95 47,54 5,50 47,46" fill="#FFFFFF"/>
+        </svg>
+
+        <!-- Bulan Sabit Pixel Art + 4 Bintang Pixel -->
+        <div class="moon-wrapper">
+            <svg class="pixel-moon-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+                <g class="pixel-star" fill="#FFF380">
+                    <rect x="12" y="5" width="2" height="6"/>
+                    <rect x="10" y="7" width="6" height="2"/>
+                </g>
+                <g class="pixel-star" fill="#FFF380">
+                    <rect x="26" y="8" width="1" height="5"/>
+                    <rect x="24" y="10" width="5" height="1"/>
+                </g>
+                <g class="pixel-star" fill="#FFF380">
+                    <rect x="33" y="19" width="2" height="6"/>
+                    <rect x="31" y="21" width="6" height="2"/>
+                </g>
+                <g class="pixel-star" fill="#FFF380">
+                    <rect x="11" y="34" width="2" height="6"/>
+                    <rect x="9" y="36" width="6" height="2"/>
+                </g>
+
+                <path fill="#E5A93B" d="M21,9 h4 v2 h-2 v2 h-2 v3 h-2 v11 h2 v3 h3 v2 h4 v1 h6 v-1 h3 v2 h-2 v2 h-3 v2 h-5 v1 h-7 v-1 h-4 v-2 h-3 v-3 h-2 v-4 h-1 v-7 h1 v-4 h2 v-3 h3 v-2 h4 z"/>
+                <path fill="#FFEA75" d="M21,11 h2 v2 h-2 v3 h-2 v11 h2 v3 h3 v2 h5 v1 h5 v1 h-3 v2 h-5 v1 h-6 v-1 h-4 v-2 h-2 v-3 h-2 v-4 h-1 v-6 h1 v-4 h2 v-3 h3 v-2 h3 z"/>
+                <path fill="#FFF9C4" d="M20,13 h1 v3 h-2 v11 h2 v3 h3 v2 h6 v1 h-6 v-1 h-3 v-2 h-2 v-3 h-1 v-11 h1 v-3 z"/>
+            </svg>
+        </div>
+
+        <!-- Garis Horizon -->
+        <div class="horizon-line"></div>
+
+        <!-- Judul & Refleksi -->
+        <div class="splash-brand-title">BioRhytm</div>
+        <div class="splash-brand-reflection">BioRhytm</div>
+
+        <!-- Tombol Lewati di Pojok Kanan Bawah -->
+        <button type="button" onclick="event.stopPropagation(); dismissSplash();" class="fixed bottom-5 right-5 z-50 bg-[#143D60]/85 hover:bg-[#27667B] text-[#DDEB9D] border border-[#27667B] px-4 py-2 rounded-full text-xs font-bold shadow-lg backdrop-blur-sm transition">
+            Masuk ke Website <i class="fa-solid fa-arrow-right ml-1"></i>
+        </button>
+    </div>
+
+    <!-- ==================== NAVBAR UTAMA ==================== -->
+    <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-[#A0C878]/40">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <a href="#" class="flex items-center space-x-2.5">
+                <div class="w-9 h-9 rounded-xl gradient-emerald-blue flex items-center justify-center text-[#DDEB9D] shadow-sm">
+                    <i class="fa-solid fa-moon text-sm"></i>
+                </div>
+                <div>
+                    <span class="font-heading font-extrabold text-lg tracking-tight text-[#143D60]">Bio<span class="text-[#27667B]">Rhythm</span></span>
+                    <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-widest text-[#143D60] ml-2 bg-[#DDEB9D] px-2.5 py-0.5 rounded-full border border-[#A0C878]">Cek Tidurmu</span>
+                </div>
+            </a>
+
+            <nav class="hidden md:flex items-center space-x-7 text-xs font-bold uppercase tracking-wider text-[#27667B]">
+                <a href="#kalkulator" class="hover:text-[#143D60] transition">Cek Kualitas Tidur</a>
+                <a href="#fase-tidur" class="hover:text-[#143D60] transition">4 Tahap Tidur</a>
+                <a href="#ritme-sirkadian" class="hover:text-[#143D60] transition">Jam Tubuh 24 Jam</a>
+                <a href="#tips" class="hover:text-[#143D60] transition">Tips Tidur Nyenyak</a>
+            </nav>
+
+            <div class="flex items-center space-x-2">
+                <button onclick="replaySplash()" title="Putar Ulang Animasi Pembuka" class="bg-[#DDEB9D] hover:bg-[#A0C878] text-[#143D60] text-xs font-bold px-3.5 py-2 rounded-full border border-[#A0C878] transition flex items-center space-x-1.5">
+                    <i class="fa-solid fa-play text-[10px]"></i>
+                    <span>Intro</span>
+                </button>
+                <button id="music-btn" onclick="toggleAcousticMusic()" title="Putar/Jeda Musik Akustik Sempurna" class="bg-[#27667B] hover:bg-[#143D60] text-[#DDEB9D] text-xs font-bold px-3.5 py-2 rounded-full shadow-sm transition flex items-center space-x-1.5">
+                    <i id="music-icon" class="fa-solid fa-music text-[#A0C878]"></i>
+                    <span id="music-text" class="hidden sm:inline">Sempurna (Akustik)</span>
+                </button>
+                <label for="mp3-upload" title="Pilih file MP3 Sempurna - Killercats dari perangkatmu" class="cursor-pointer bg-white hover:bg-[#DDEB9D]/50 text-[#143D60] border border-[#A0C878] text-xs font-bold px-2.5 py-2 rounded-full transition flex items-center">
+                    <i class="fa-solid fa-folder-open text-[#27667B]"></i>
+                    <input type="file" id="mp3-upload" accept="audio/*" class="hidden" onchange="loadLocalMp3(event)">
+                </label>
+                <button id="ambient-btn" onclick="toggleRainSound()" class="bg-[#143D60] hover:bg-[#27667B] text-[#DDEB9D] text-xs font-bold px-4 py-2 rounded-full shadow-sm transition flex items-center space-x-2">
+                    <i id="ambient-icon" class="fa-solid fa-cloud-rain text-[#A0C878]"></i>
+                    <span id="ambient-text">Suara Hujan</span>
+                </button>
+            </div>
+        </div>
+        <!-- Audio Element untuk File MP3 Lokal -->
+        <audio id="local-audio-player" loop></audio>
+    </header>
+
+    <!-- ==================== HERO & ANALISIS TIDUR PERSONAL ==================== -->
+    <section id="kalkulator" class="pt-10 pb-16 sm:pt-14 sm:pb-24 px-4 sm:px-6 relative overflow-hidden">
+        <div class="absolute top-10 left-10 w-72 h-72 bg-[#A0C878]/30 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute bottom-10 right-10 w-80 h-80 bg-[#27667B]/15 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="max-w-5xl mx-auto relative z-10">
+            <!-- Header Text -->
+            <div class="text-center max-w-2xl mx-auto mb-10">
+                <div class="inline-flex items-center space-x-2 bg-white border border-[#A0C878] px-3.5 py-1.5 rounded-full text-xs font-bold text-[#143D60] shadow-sm mb-4">
+                    <span class="w-2 h-2 rounded-full bg-[#A0C878] animate-ping"></span>
+                    <span>Hitungan Siklus Tidur Alami 90 Menit</span>
+                </div>
+                <h1 class="font-heading text-3xl sm:text-5xl font-extrabold text-[#143D60] leading-tight">
+                    Cek Kualitas Tidur & <span class="text-gradient">Hormon Kantukmu</span>
+                </h1>
+                <p class="text-[#27667B] text-sm sm:text-base mt-3 leading-relaxed">
+                    Masukkan jam tidur, jam bangun, kebiasaan main HP, dan seberapa capek aktivitasmu hari ini. Kami bantu hitung kondisi tubuh dan kasih saran biar besok bangun lebih segar!
+                </p>
+            </div>
+
+            <!-- Interactive Analysis Card -->
+            <div class="glass-panel rounded-3xl shadow-xl p-6 sm:p-10">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                    
+                    <!-- KOLOM KIRI: INPUT PENGGUNA -->
+                    <div class="lg:col-span-6 space-y-6">
+                        <div class="flex items-center space-x-2 border-b border-[#A0C878]/40 pb-3">
+                            <span class="w-7 h-7 rounded-lg bg-[#143D60] text-[#DDEB9D] flex items-center justify-center text-xs font-bold">1</span>
+                            <h2 class="font-heading font-extrabold text-lg text-[#143D60]">Isi Kebiasaan Tidurmu</h2>
+                        </div>
+
+                        <!-- 1. Jam Tidur & Jam Bangun -->
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="bg-[#F4F9E3] p-4 rounded-2xl border border-[#A0C878]/70">
+                                <label class="block text-[11px] font-extrabold uppercase tracking-wider text-[#27667B] mb-2">
+                                    <i class="fa-solid fa-moon text-[#143D60] mr-1"></i> Mulai Tidur Jam
+                                </label>
+                                <input type="time" id="sleep-time" value="22:30" onchange="analyzeSleep()" class="w-full bg-white border-2 border-[#A0C878] focus:border-[#143D60] rounded-xl px-3 py-2.5 text-xl font-heading font-extrabold text-[#143D60] focus:outline-none">
+                            </div>
+
+                            <div class="bg-[#F4F9E3] p-4 rounded-2xl border border-[#A0C878]/70">
+                                <label class="block text-[11px] font-extrabold uppercase tracking-wider text-[#27667B] mb-2">
+                                    <i class="fa-solid fa-sun text-[#A0C878] mr-1"></i> Bangun Jam
+                                </label>
+                                <input type="time" id="wake-time" value="06:00" onchange="analyzeSleep()" class="w-full bg-white border-2 border-[#A0C878] focus:border-[#143D60] rounded-xl px-3 py-2.5 text-xl font-heading font-extrabold text-[#143D60] focus:outline-none">
+                            </div>
+                        </div>
+
+                        <!-- 2. Kecepatan Tertidur -->
+                        <div>
+                            <label class="block text-xs font-extrabold uppercase tracking-wider text-[#27667B] mb-2">
+                                Biasanya Kamu Cepat Tidur atau Butuh Waktu?
+                            </label>
+                            <div class="grid grid-cols-2 gap-3">
+                                <button type="button" id="latency-fast" onclick="setLatency('fast')" class="p-3.5 rounded-2xl border-2 border-[#143D60] bg-[#143D60] text-[#DDEB9D] text-left transition shadow-sm">
+                                    <div class="font-extrabold text-xs sm:text-sm flex items-center justify-between">
+                                        <span>Langsung Merem</span>
+                                        <i class="fa-solid fa-bolt text-[#A0C878]"></i>
+                                    </div>
+                                    <p class="text-[11px] opacity-85 mt-1">± 5 menit langsung pulas</p>
+                                </button>
+
+                                <button type="button" id="latency-slow" onclick="setLatency('slow')" class="p-3.5 rounded-2xl border border-[#A0C878] bg-white text-[#143D60] hover:bg-[#DDEB9D]/40 text-left transition">
+                                    <div class="font-extrabold text-xs sm:text-sm flex items-center justify-between">
+                                        <span>Agak Lama</span>
+                                        <i class="fa-solid fa-hourglass-half text-[#27667B]"></i>
+                                    </div>
+                                    <p class="text-[11px] text-[#27667B] mt-1">Butuh ± 20 menit baru tidur</p>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 3. Pengaturan Persentase Cahaya Biru Ponsel -->
+                        <div class="bg-[#F4F9E3] p-4 sm:p-5 rounded-2xl border border-[#A0C878]/70 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <label for="bluelight-range" class="text-xs font-extrabold uppercase tracking-wider text-[#143D60]">
+                                    <i class="fa-solid fa-mobile-screen text-[#27667B] mr-1.5"></i> Main HP Sebelum Tidur
+                                </label>
+                                <span id="bluelight-badge" class="text-xs font-extrabold bg-[#143D60] text-[#DDEB9D] px-3 py-1 rounded-full">
+                                    30% (Sebentar)
+                                </span>
+                            </div>
+                            <input type="range" id="bluelight-range" min="0" max="100" step="5" value="30" oninput="analyzeSleep()" class="blue-slider">
+                            <div class="flex justify-between text-[10px] font-bold text-[#27667B]">
+                                <span>0% (Gak Main HP)</span>
+                                <span>50% (Lumayan Lama)</span>
+                                <span>100% (Terang & Lama)</span>
+                            </div>
+                        </div>
+
+                        <!-- 4. Opsi Aktivitas Hari Ini -->
+                        <div>
+                            <label class="block text-xs font-extrabold uppercase tracking-wider text-[#27667B] mb-2">
+                                Seberapa Capek Aktivitasmu Hari Ini?
+                            </label>
+                            <div class="grid grid-cols-3 gap-2.5">
+                                <button type="button" id="act-light" onclick="setActivity('light')" class="p-3 rounded-2xl border border-[#A0C878] bg-white text-[#143D60] hover:bg-[#DDEB9D]/40 text-center transition">
+                                    <i class="fa-solid fa-couch text-base text-[#27667B] mb-1"></i>
+                                    <div class="font-extrabold text-xs">Santai</div>
+                                    <div class="text-[10px] text-[#27667B]">Banyak duduk</div>
+                                </button>
+
+                                <button type="button" id="act-moderate" onclick="setActivity('moderate')" class="p-3 rounded-2xl border-2 border-[#143D60] bg-[#143D60] text-[#DDEB9D] text-center transition shadow-sm">
+                                    <i class="fa-solid fa-person-walking text-base text-[#A0C878] mb-1"></i>
+                                    <div class="font-extrabold text-xs">Normal</div>
+                                    <div class="text-[10px] opacity-85">Kerja / sekolah</div>
+                                </button>
+
+                                <button type="button" id="act-intense" onclick="setActivity('intense')" class="p-3 rounded-2xl border border-[#A0C878] bg-white text-[#143D60] hover:bg-[#DDEB9D]/40 text-center transition">
+                                    <i class="fa-solid fa-dumbbell text-base text-[#27667B] mb-1"></i>
+                                    <div class="font-extrabold text-xs">Capek Banget</div>
+                                    <div class="text-[10px] text-[#27667B]">Olahraga / lembur</div>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- KOLOM KANAN: HASIL ANALISIS -->
+                    <div class="lg:col-span-6 bg-[#143D60] text-white rounded-3xl p-6 sm:p-8 shadow-lg border border-[#27667B] space-y-6">
+                        <div class="flex items-center justify-between border-b border-[#27667B] pb-3">
+                            <div class="flex items-center space-x-2">
+                                <span class="w-7 h-7 rounded-lg bg-[#A0C878] text-[#143D60] flex items-center justify-center text-xs font-extrabold">2</span>
+                                <h2 class="font-heading font-extrabold text-lg text-[#DDEB9D]">Hasil Cek Tidurmu</h2>
+                            </div>
+                            <span id="status-pill" class="text-[11px] font-extrabold uppercase px-3 py-1 rounded-full bg-[#A0C878] text-[#143D60]">
+                                Cukup Bagus
+                            </span>
+                        </div>
+
+                        <!-- Metrik Utama: Siklus & Hormon Melatonin -->
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="bg-[#27667B]/50 border border-[#A0C878]/30 rounded-2xl p-4">
+                                <span class="text-[11px] font-bold uppercase text-[#A0C878] block">Total Tidur Nyenyak</span>
+                                <div class="flex items-baseline space-x-1.5 mt-1">
+                                    <span id="res-cycles" class="text-3xl sm:text-4xl font-heading font-extrabold text-[#DDEB9D]">5.0</span>
+                                    <span class="text-xs font-bold text-white/80">Siklus</span>
+                                </div>
+                                <p id="res-duration" class="text-[11px] text-white/80 mt-1">± 7 jam 25 menit terlelap</p>
+                            </div>
+
+                            <div class="bg-[#27667B]/50 border border-[#A0C878]/30 rounded-2xl p-4">
+                                <span class="text-[11px] font-bold uppercase text-[#A0C878] block">Hormon Kantuk</span>
+                                <div class="flex items-baseline space-x-1 mt-1">
+                                    <span id="res-melatonin" class="text-3xl sm:text-4xl font-heading font-extrabold text-[#DDEB9D]">78</span>
+                                    <span class="text-lg font-extrabold text-[#A0C878]">%</span>
+                                </div>
+                                <div class="w-full bg-[#143D60] h-2 rounded-full mt-2 overflow-hidden">
+                                    <div id="melatonin-bar" class="bg-[#A0C878] h-full rounded-full transition-all duration-500" style="width: 78%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Efek Samping yang Mungkin Terjadi -->
+                        <div class="bg-white/10 border border-[#A0C878]/30 rounded-2xl p-4 sm:p-5 space-y-2">
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#DDEB9D] flex items-center">
+                                <i class="fa-solid fa-triangle-exclamation text-[#A0C878] mr-2"></i> Efek ke Badan Besok Pagi
+                            </h3>
+                            <ul id="res-side-effects" class="text-xs text-white/90 space-y-1.5 list-disc list-inside leading-relaxed">
+                            </ul>
+                        </div>
+
+                        <!-- Solusi & Rekomendasi Personal -->
+                        <div class="bg-[#DDEB9D] text-[#143D60] rounded-2xl p-4 sm:p-5 space-y-2 shadow-sm">
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#143D60] flex items-center">
+                                <i class="fa-solid fa-lightbulb text-[#27667B] mr-2"></i> Saran Buat Kamu
+                            </h3>
+                            <ul id="res-solutions" class="text-xs font-medium text-[#143D60] space-y-1.5 list-disc list-inside leading-relaxed">
+                            </ul>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== 4 TAHAP SIKLUS TIDUR ==================== -->
+    <section id="fase-tidur" class="py-16 sm:py-24 px-4 sm:px-6 bg-white border-y border-[#A0C878]/40">
+        <div class="max-w-6xl mx-auto">
+            <div class="flex flex-col md:flex-row md:items-end justify-between mb-12">
+                <div>
+                    <span class="text-xs font-extrabold uppercase tracking-widest text-[#27667B]">Proses Saat Kamu Tidur</span>
+                    <h2 class="font-heading text-3xl sm:text-4xl font-extrabold text-[#143D60] mt-1">
+                        4 Tahap dalam Satu Siklus 90 Menit
+                    </h2>
+                </div>
+                <p class="text-[#27667B] text-sm max-w-md mt-2 md:mt-0">
+                    Setiap malam, tubuhmu melewati 4 tahap ini secara berulang. Coba klik tiap tahap di bawah untuk melihat apa yang terjadi pada tubuhmu.
+                </p>
+            </div>
+
+            <!-- Visual Hypnogram Bar -->
+            <div class="bg-[#F4F9E3] p-5 sm:p-7 rounded-3xl border border-[#A0C878]/50 mb-8">
+                <div class="flex items-center justify-between text-xs font-bold text-[#27667B] mb-3">
+                    <span>0 Menit (Mulai Merem)</span>
+                    <span class="text-[#143D60] hidden sm:inline">Tidur Ringan → Tidur Pulas → Pemulihan Badan → Mimpi</span>
+                    <span>90 Menit (1 Siklus Selesai)</span>
+                </div>
+                <div class="grid grid-cols-12 gap-1.5 h-14 rounded-2xl overflow-hidden p-1.5 bg-white shadow-inner border border-[#A0C878]/40">
+                    <button onclick="selectStage(0)" id="bar-0" class="col-span-2 bg-[#DDEB9D] hover:opacity-90 rounded-xl text-[11px] font-extrabold text-[#143D60] transition flex flex-col items-center justify-center ring-2 ring-[#143D60]">
+                        <span>Tahap 1</span>
+                        <span class="text-[9px] font-normal">5-10m</span>
+                    </button>
+                    <button onclick="selectStage(1)" id="bar-1" class="col-span-4 bg-[#A0C878] hover:opacity-90 rounded-xl text-[11px] font-extrabold text-[#143D60] transition flex flex-col items-center justify-center">
+                        <span>Tahap 2</span>
+                        <span class="text-[9px] font-normal">45-50%</span>
+                    </button>
+                    <button onclick="selectStage(2)" id="bar-2" class="col-span-3 bg-[#27667B] hover:opacity-90 rounded-xl text-[11px] font-extrabold text-white transition flex flex-col items-center justify-center">
+                        <span>Tidur Pulas</span>
+                        <span class="text-[9px] font-normal">20-25%</span>
+                    </button>
+                    <button onclick="selectStage(3)" id="bar-3" class="col-span-3 bg-[#143D60] hover:opacity-90 rounded-xl text-[11px] font-extrabold text-[#DDEB9D] transition flex flex-col items-center justify-center">
+                        <span>Mimpi (REM)</span>
+                        <span class="text-[9px] font-normal">20-25%</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stage Detail Display & Cards -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div onclick="selectStage(0)" id="card-stage-0" class="cursor-pointer p-5 rounded-2xl border-2 border-[#143D60] bg-[#DDEB9D]/35 transition">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#DDEB9D] text-[#143D60]">Tahap 1 • Baru Merem</span>
+                            <span class="text-xs font-bold text-[#27667B]">~5-10 Menit</span>
+                        </div>
+                        <h3 class="font-heading font-bold text-lg text-[#143D60]">Baru Mulai Ngantuk</h3>
+                        <p class="text-xs text-[#27667B] mt-1">Detak jantung dan napas mulai pelan, badan terasa lemas dan rileks.</p>
+                    </div>
+
+                    <div onclick="selectStage(1)" id="card-stage-1" class="cursor-pointer p-5 rounded-2xl border border-[#A0C878]/50 bg-white hover:border-[#27667B] transition">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#A0C878]/40 text-[#143D60]">Tahap 2 • Tidur Ringan</span>
+                            <span class="text-xs font-bold text-[#27667B]">~20 Menit</span>
+                        </div>
+                        <h3 class="font-heading font-bold text-lg text-[#143D60]">Tidur Mulai Nyenyak</h3>
+                        <p class="text-xs text-[#27667B] mt-1">Suhu tubuh menurun dan kamu mulai tidak sadar dengan suara sekitar.</p>
+                    </div>
+
+                    <div onclick="selectStage(2)" id="card-stage-2" class="cursor-pointer p-5 rounded-2xl border border-[#A0C878]/50 bg-white hover:border-[#27667B] transition">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#27667B]/15 text-[#27667B]">Tahap 3 • Deep Sleep</span>
+                            <span class="text-xs font-bold text-[#27667B]">~20-40 Menit</span>
+                        </div>
+                        <h3 class="font-heading font-bold text-lg text-[#143D60]">Tidur Paling Pulas</h3>
+                        <p class="text-xs text-[#27667B] mt-1">Waktu paling penting buat memulihkan tenaga, otot pegal, dan daya tahan tubuh.</p>
+                    </div>
+
+                    <div onclick="selectStage(3)" id="card-stage-3" class="cursor-pointer p-5 rounded-2xl border border-[#A0C878]/50 bg-white hover:border-[#27667B] transition">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#143D60]/15 text-[#143D60]">Tahap 4 • Fase Mimpi</span>
+                            <span class="text-xs font-bold text-[#27667B]">~10-60 Menit</span>
+                        </div>
+                        <h3 class="font-heading font-bold text-lg text-[#143D60]">Otak Aktif & Bermimpi</h3>
+                        <p class="text-xs text-[#27667B] mt-1">Mimpi muncul di tahap ini, dan otak merapikan ingatan serta pelajaran hari ini.</p>
+                    </div>
+                </div>
+
+                <!-- Right Active Stage Panel -->
+                <div class="lg:col-span-5 bg-[#143D60] text-white rounded-3xl p-7 sm:p-8 shadow-lg flex flex-col justify-between border border-[#27667B]">
+                    <div>
+                        <div class="flex items-center space-x-3 mb-4">
+                            <div id="stage-icon-box" class="w-12 h-12 rounded-2xl bg-[#27667B] text-[#DDEB9D] flex items-center justify-center text-2xl">
+                                <i class="fa-solid fa-feather"></i>
+                            </div>
+                            <div>
+                                <span id="stage-badge" class="text-[11px] font-bold uppercase tracking-wider text-[#A0C878]">Tahap 1 • Baru Merem</span>
+                                <h3 id="stage-title" class="font-heading text-2xl font-extrabold text-[#DDEB9D]">Baru Mulai Ngantuk</h3>
+                            </div>
+                        </div>
+
+                        <p id="stage-desc" class="text-sm text-white/90 leading-relaxed mt-4">
+                            Ini adalah masa perpindahan dari melek ke tidur. Di tahap ini kamu masih gampang kebangun kalau ada suara berisik atau lampu menyala. Kadang badan suka kaget sendiri seperti mau jatuh.
+                        </p>
+
+                        <div class="mt-6 pt-5 border-t border-[#27667B] space-y-2.5 text-xs">
+                            <div class="flex justify-between">
+                                <span class="text-[#A0C878]">Kondisi Otak:</span>
+                                <span id="stage-wave" class="font-bold text-[#DDEB9D]">Mulai Rileks & Melambat</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-[#A0C878]">Kalau Kebangun:</span>
+                                <span id="stage-wake" class="font-bold text-white text-right">Langsung sadar, rasanya kayak baru merem sebentar</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 bg-[#27667B]/60 rounded-2xl p-4 text-xs text-[#DDEB9D] border border-[#A0C878]/30">
+                        <i class="fa-solid fa-circle-info mr-1.5 text-[#A0C878]"></i>
+                        <strong>Info Penting:</strong> Kalau alarm bunyi pas lagi di tahap <em>Tidur Paling Pulas (Tahap 3)</em>, kepala bakal terasa berat dan pusing pas bangun.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== RITME SIRKADIAN 24 JAM ==================== -->
+    <section id="ritme-sirkadian" class="py-16 sm:py-24 px-4 sm:px-6">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center max-w-2xl mx-auto mb-12">
+                <span class="text-xs font-extrabold uppercase tracking-widest text-[#27667B]">Jam Alami Tubuh</span>
+                <h2 class="font-heading text-3xl sm:text-4xl font-extrabold text-[#143D60] mt-1">
+                    Cara Kerja Jam Tubuh dalam 24 Jam
+                </h2>
+                <p class="text-[#27667B] text-sm mt-2">
+                    Tubuh kita punya alarm alami yang diatur oleh cahaya matahari lewat hormon semangat di pagi hari dan hormon kantuk di malam hari.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div class="bg-white rounded-3xl p-6 border border-[#A0C878]/50 shadow-sm card-hover">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="text-xs font-extrabold text-[#143D60] bg-[#DDEB9D] px-3 py-1 rounded-full">06:00 - 09:00</span>
+                        <i class="fa-solid fa-sun text-[#A0C878] text-lg"></i>
+                    </div>
+                    <h3 class="font-heading font-bold text-lg text-[#143D60]">Tubuh Mulai Melek</h3>
+                    <p class="text-xs text-[#27667B] mt-2 leading-relaxed">
+                        Cahaya matahari pagi bikin rasa kantuk hilang dan memicu hormon semangat supaya kamu siap beraktivitas.
+                    </p>
+                </div>
+
+                <div class="bg-white rounded-3xl p-6 border border-[#A0C878]/50 shadow-sm card-hover">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="text-xs font-extrabold text-[#143D60] bg-[#A0C878]/40 px-3 py-1 rounded-full">10:00 - 15:00</span>
+                        <i class="fa-solid fa-bolt text-[#27667B] text-lg"></i>
+                    </div>
+                    <h3 class="font-heading font-bold text-lg text-[#143D60]">Lagi Fokus-Fokusnya</h3>
+                    <p class="text-xs text-[#27667B] mt-2 leading-relaxed">
+                        Otak lagi encer-encernya. Waktu paling pas buat kerja, belajar, mikir berat, atau olahraga.
+                    </p>
+                </div>
+
+                <div class="bg-white rounded-3xl p-6 border border-[#A0C878]/50 shadow-sm card-hover">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="text-xs font-extrabold text-white bg-[#27667B] px-3 py-1 rounded-full">21:00 - 22:30</span>
+                        <i class="fa-solid fa-moon text-[#143D60] text-lg"></i>
+                    </div>
+                    <h3 class="font-heading font-bold text-lg text-[#143D60]">Mulai Muncul Rasa Kantuk</h3>
+                    <p class="text-xs text-[#27667B] mt-2 leading-relaxed">
+                        Saat suasana mulai gelap, otak mengeluarkan hormon kantuk (melatonin) sebagai tanda tubuh butuh istirahat.
+                    </p>
+                </div>
+
+                <div class="bg-white rounded-3xl p-6 border border-[#A0C878]/50 shadow-sm card-hover">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="text-xs font-extrabold text-[#DDEB9D] bg-[#143D60] px-3 py-1 rounded-full">02:00 - 04:00</span>
+                        <i class="fa-solid fa-shield-heart text-[#A0C878] text-lg"></i>
+                    </div>
+                    <h3 class="font-heading font-bold text-lg text-[#143D60]">Perbaikan Badan</h3>
+                    <p class="text-xs text-[#27667B] mt-2 leading-relaxed">
+                        Tidur lagi pulas-pulasnya. Tubuh memperbaiki sel yang rusak dan mengisi ulang tenaga buat besok.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== TIPS TIDUR NYENYAK ==================== -->
+    <section id="tips" class="py-16 sm:py-20 px-4 sm:px-6 bg-white border-t border-[#A0C878]/40">
+        <div class="max-w-5xl mx-auto">
+            <div class="bg-gradient-to-br from-[#143D60] to-[#27667B] rounded-3xl p-8 sm:p-12 text-white shadow-xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <div class="lg:col-span-5 space-y-4">
+                    <span class="text-xs font-extrabold uppercase tracking-wider bg-[#DDEB9D] px-3.5 py-1.5 rounded-full text-[#143D60] inline-block">
+                        Kebiasaan Baik
+                    </span>
+                    <h2 class="font-heading text-3xl font-extrabold leading-snug text-[#DDEB9D]">
+                        4 Cara Biar Tidur Lebih Nyenyak
+                    </h2>
+                    <p class="text-xs sm:text-sm text-white/85 leading-relaxed">
+                        Lakukan kebiasaan simpel ini setiap hari supaya kamu gampang tidur dan bangun dengan badan segar.
+                    </p>
+                </div>
+
+                <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="bg-white/10 backdrop-blur-sm border border-[#A0C878]/40 p-4 rounded-2xl">
+                        <div class="text-[#DDEB9D] font-extrabold text-sm mb-1">
+                            <i class="fa-solid fa-mobile-screen-button mr-1.5 text-[#A0C878]"></i> Stop Main HP Sebelum Tidur
+                        </div>
+                        <p class="text-xs text-white/85">Cahaya layar HP bikin mata melek terus dan menghambat rasa kantuk hingga 50%.</p>
+                    </div>
+
+                    <div class="bg-white/10 backdrop-blur-sm border border-[#A0C878]/40 p-4 rounded-2xl">
+                        <div class="text-[#DDEB9D] font-extrabold text-sm mb-1">
+                            <i class="fa-solid fa-mug-hot mr-1.5 text-[#A0C878]"></i> Jangan Ngopi Sore-Sore
+                        </div>
+                        <p class="text-xs text-white/85">Efek kopi bertahan sampai 6-8 jam di badan dan bikin tidur jadi kurang pulas.</p>
+                    </div>
+
+                    <div class="bg-white/10 backdrop-blur-sm border border-[#A0C878]/40 p-4 rounded-2xl">
+                        <div class="text-[#DDEB9D] font-extrabold text-sm mb-1">
+                            <i class="fa-solid fa-temperature-low mr-1.5 text-[#A0C878]"></i> Bikin Kamar Sejuk & Gelap
+                        </div>
+                        <p class="text-xs text-white/85">Kamar yang adem (sekitar 18°C–22°C) dan lampu redup bikin tubuh lebih cepat terlelap.</p>
+                    </div>
+
+                    <div class="bg-white/10 backdrop-blur-sm border border-[#A0C878]/40 p-4 rounded-2xl">
+                        <div class="text-[#DDEB9D] font-extrabold text-sm mb-1">
+                            <i class="fa-solid fa-calendar-check mr-1.5 text-[#A0C878]"></i> Tidur & Bangun di Jam Sama
+                        </div>
+                        <p class="text-xs text-white/85">Biasakan tidur dan bangun di jam yang sama tiap hari supaya jam tubuhmu teratur.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="bg-[#143D60] text-white py-10 px-4 sm:px-6 text-center border-t border-[#27667B]">
+        <div class="max-w-4xl mx-auto space-y-3">
+            <div class="flex items-center justify-center space-x-2">
+                <i class="fa-solid fa-moon text-[#A0C878]"></i>
+                <span class="font-heading font-extrabold tracking-wide text-[#DDEB9D]">BioRhythm Sleep Cycle</span>
+            </div>
+            <p class="text-xs text-white/75 max-w-md mx-auto">
+                Panduan praktis menghitung siklus tidur 90 menit dan menjaga kualitas istirahat harianmu.
+            </p>
+            <p class="text-[11px] text-[#A0C878] pt-2">&copy; 2026 BioRhythm Health & Wellness — Kelompok 7.</p>
+        </div>
+    </footer>
+
+    <script>
+        /* ==================== SPLASH SCREEN CANVAS & TIMER ==================== */
+        const canvas = document.getElementById('sky-canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let stars = [];
+        let shootingStars = [];
+        let splashStartTime = performance.now();
+        let triggered1 = false, triggered2 = false, triggered3 = false;
+        let splashDismissed = false;
+        let autoDismissTimeout;
+
+        function resizeCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight * 0.70;
+            initStars();
+        }
+
+        function initStars() {
+            stars = [];
+            const starCount = Math.floor((width * height) / 9000);
+            for (let i = 0; i < starCount; i++) {
+                stars.push({
+                    x: Math.random() * width,
+                    y: Math.random() * (height * 0.85),
+                    size: Math.random() < 0.2 ? 3.5 : (Math.random() * 1.8 + 0.8),
+                    isFourPoint: Math.random() < 0.18,
+                    twinkleSpeed: Math.random() * 0.03 + 0.01,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function spawnShootingStar(fromLeft = false) {
+            if (fromLeft) {
+                shootingStars.push({ x: width * 0.28, y: height * 0.35, vx: -4.5, vy: 2.8, life: 1.0, decay: 0.022 });
+            } else {
+                shootingStars.push({ x: width * 0.76, y: height * 0.22, vx: -4.8, vy: 3.0, life: 1.0, decay: 0.022 });
+            }
+        }
+
+        function drawFourPointStar(cx, cy, radius, opacity) {
+            ctx.save();
+            ctx.fillStyle = `rgba(255, 255, 255, ${opacity})`;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - radius * 2.2);
+            ctx.lineTo(cx + radius * 0.45, cy - radius * 0.45);
+            ctx.lineTo(cx + radius * 2.2, cy);
+            ctx.lineTo(cx + radius * 0.45, cy + radius * 0.45);
+            ctx.lineTo(cx, cy + radius * 2.2);
+            ctx.lineTo(cx - radius * 0.45, cy + radius * 0.45);
+            ctx.lineTo(cx - radius * 2.2, cy);
+            ctx.lineTo(cx - radius * 0.45, cy - radius * 0.45);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function animateSplash(now) {
+            if (splashDismissed) return;
+            const elapsed = (now - splashStartTime) / 1000;
+            ctx.clearRect(0, 0, width, height);
+
+            if (elapsed > 3.5 && !triggered1) { spawnShootingStar(false); triggered1 = true; }
+            if (elapsed > 5.5 && !triggered2) { spawnShootingStar(true); triggered2 = true; }
+            if (elapsed > 7.8 && !triggered3) { spawnShootingStar(false); triggered3 = true; }
+
+            stars.forEach(s => {
+                s.phase += s.twinkleSpeed;
+                const opacity = 0.35 + Math.abs(Math.sin(s.phase)) * 0.65;
+                if (s.isFourPoint) {
+                    drawFourPointStar(s.x, s.y, s.size, opacity);
+                } else {
+                    ctx.fillStyle = `rgba(255, 255, 255, ${opacity})`;
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.size * 0.6, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+
+            for (let i = shootingStars.length - 1; i >= 0; i--) {
+                const st = shootingStars[i];
+                st.x += st.vx;
+                st.y += st.vy;
+                st.life -= st.decay;
+
+                if (st.life <= 0) {
+                    shootingStars.splice(i, 1);
+                    continue;
+                }
+
+                for (let t = 0; t < 12; t++) {
+                    const tx = st.x - st.vx * t * 1.4;
+                    const ty = st.y - st.vy * t * 1.4;
+                    const tAlpha = st.life * (1 - t / 12) * 0.85;
+                    const tRadius = (1 - t / 12) * 2.2;
+                    ctx.fillStyle = `rgba(255, 255, 255, ${tAlpha})`;
+                    ctx.beginPath();
+                    ctx.arc(tx, ty, tRadius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                drawFourPointStar(st.x, st.y, 3.2, st.life);
+            }
+
+            requestAnimationFrame(animateSplash);
+        }
+
+        function dismissSplash() {
+            const overlay = document.getElementById('splash-overlay');
+            if (!overlay || splashDismissed) return;
+            splashDismissed = true;
+            clearTimeout(autoDismissTimeout);
+            overlay.classList.add('splash-hidden');
+        }
+
+        function replaySplash() {
+            const overlay = document.getElementById('splash-overlay');
+            if (!overlay) return;
+            splashDismissed = false;
+            triggered1 = triggered2 = triggered3 = false;
+            shootingStars = [];
+            splashStartTime = performance.now();
+
+            // Restart CSS animations on children
+            const animatedEls = overlay.querySelectorAll('.initial-sparkle, .moon-wrapper, .splash-brand-title, .splash-brand-reflection');
+            animatedEls.forEach(el => {
+                el.style.animation = 'none';
+                el.offsetHeight; // trigger reflow
+                el.style.animation = '';
+            });
+
+            overlay.classList.remove('splash-hidden');
+            resizeCanvas();
+            requestAnimationFrame(animateSplash);
+
+            clearTimeout(autoDismissTimeout);
+            autoDismissTimeout = setTimeout(dismissSplash, 10000);
+        }
+
+        /* ==================== LOGIKA ANALISIS TIDUR PERSONAL ==================== */
+        let sleepLatencyType = 'fast';
+        let activityLevel = 'moderate';
+
+        function setLatency(type) {
+            sleepLatencyType = type;
+            const btnFast = document.getElementById('latency-fast');
+            const btnSlow = document.getElementById('latency-slow');
+
+            if (type === 'fast') {
+                btnFast.className = "p-3.5 rounded-2xl border-2 border-[#143D60] bg-[#143D60] text-[#DDEB9D] text-left transition shadow-sm";
+                btnSlow.className = "p-3.5 rounded-2xl border border-[#A0C878] bg-white text-[#143D60] hover:bg-[#DDEB9D]/40 text-left transition";
+            } else {
+                btnSlow.className = "p-3.5 rounded-2xl border-2 border-[#143D60] bg-[#143D60] text-[#DDEB9D] text-left transition shadow-sm";
+                btnFast.className = "p-3.5 rounded-2xl border border-[#A0C878] bg-white text-[#143D60] hover:bg-[#DDEB9D]/40 text-left transition";
+            }
+            analyzeSleep();
+        }
+
+        function setActivity(level) {
+            activityLevel = level;
+            const levels = ['light', 'moderate', 'intense'];
+            levels.forEach(lvl => {
+                const btn = document.getElementById(`act-${lvl}`);
+                if (lvl === level) {
+                    btn.className = "p-3 rounded-2xl border-2 border-[#143D60] bg-[#143D60] text-[#DDEB9D] text-center transition shadow-sm";
+                    btn.querySelector('i').classList.remove('text-[#27667B]');
+                    btn.querySelector('i').classList.add('text-[#A0C878]');
+                    btn.querySelectorAll('div')[1].className = "text-[10px] opacity-85";
+                } else {
+                    btn.className = "p-3 rounded-2xl border border-[#A0C878] bg-white text-[#143D60] hover:bg-[#DDEB9D]/40 text-center transition";
+                    btn.querySelector('i').classList.remove('text-[#A0C878]');
+                    btn.querySelector('i').classList.add('text-[#27667B]');
+                    btn.querySelectorAll('div')[1].className = "text-[10px] text-[#27667B]";
+                }
+            });
+            analyzeSleep();
+        }
+
+        function analyzeSleep() {
+            const sleepVal = document.getElementById('sleep-time').value || "22:30";
+            const wakeVal = document.getElementById('wake-time').value || "06:00";
+            const blueLight = parseInt(document.getElementById('bluelight-range').value) || 0;
+
+            // Update label persentase cahaya biru
+            let blueLabel = `${blueLight}% (Aman)`;
+            if (blueLight > 0 && blueLight <= 35) blueLabel = `${blueLight}% (Sebentar)`;
+            else if (blueLight > 35 && blueLight <= 70) blueLabel = `${blueLight}% (Lumayan Lama)`;
+            else if (blueLight > 70) blueLabel = `${blueLight}% (Terlalu Lama)`;
+            document.getElementById('bluelight-badge').textContent = blueLabel;
+
+            // Hitung durasi total di kasur (dalam menit)
+            const [sH, sM] = sleepVal.split(':').map(Number);
+            const [wH, wM] = wakeVal.split(':').map(Number);
+
+            let startMins = sH * 60 + sM;
+            let endMins = wH * 60 + wM;
+            if (endMins <= startMins) {
+                endMins += 24 * 60;
+            }
+            const totalInBedMins = endMins - startMins;
+
+            // Waktu yang dibutuhkan untuk terlelap
+            const baseLatency = sleepLatencyType === 'fast' ? 5 : 20;
+            const blueDelay = Math.round((blueLight / 100) * 15);
+            const actualSleepMins = Math.max(0, totalInBedMins - baseLatency - blueDelay);
+
+            // Jumlah siklus (1 siklus = 90 menit)
+            const cycles = (actualSleepMins / 90).toFixed(1);
+            const hours = Math.floor(actualSleepMins / 60);
+            const mins = actualSleepMins % 60;
+
+            document.getElementById('res-cycles').textContent = cycles;
+            document.getElementById('res-duration').textContent = `± ${hours} jam ${mins} menit terlelap`;
+
+            // Kalkulasi Persentase Hormon Melatonin
+            let melatonin = 95 - Math.round(blueLight * 0.55);
+            if (sH >= 0 && sH < 5) melatonin -= 15;
+            else if (sH === 23) melatonin -= 5;
+            if (sleepLatencyType === 'slow') melatonin -= 5;
+            if (activityLevel === 'moderate') melatonin += 3;
+            melatonin = Math.max(15, Math.min(98, melatonin));
+
+            document.getElementById('res-melatonin').textContent = melatonin;
+            document.getElementById('melatonin-bar').style.width = `${melatonin}%`;
+
+            // Status Pill
+            const statusPill = document.getElementById('status-pill');
+            if (parseFloat(cycles) >= 4.8 && melatonin >= 70) {
+                statusPill.textContent = "Tidur Ideal";
+                statusPill.className = "text-[11px] font-extrabold uppercase px-3 py-1 rounded-full bg-[#A0C878] text-[#143D60]";
+            } else if (parseFloat(cycles) >= 3.8 && melatonin >= 50) {
+                statusPill.textContent = "Cukup Baik";
+                statusPill.className = "text-[11px] font-extrabold uppercase px-3 py-1 rounded-full bg-[#DDEB9D] text-[#143D60]";
+            } else {
+                statusPill.textContent = "Kurang Istirahat";
+                statusPill.className = "text-[11px] font-extrabold uppercase px-3 py-1 rounded-full bg-amber-300 text-[#143D60]";
+            }
+
+            // Efek Samping Dinamis
+            const sideEffects = [];
+            if (parseFloat(cycles) < 4.5) {
+                sideEffects.push("Jam tidurmu kurang dari 5 siklus; besok pagi bisa terasa lemas, gampang ngantuk, dan susah fokus.");
+            } else if (parseFloat(cycles) > 6.3) {
+                sideEffects.push("Kelamaan tidur (lebih dari 6 siklus) kadang malah bikin badan terasa berat dan malas gerak pas bangun.");
+            }
+
+            if (blueLight >= 50) {
+                sideEffects.push(`Main HP terlalu lama (${blueLight}%) bikin hormon kantuk turun ke ${melatonin}%, jadi tidurmu kurang pulas.`);
+            }
+
+            if (activityLevel === 'intense' && parseFloat(cycles) < 5.0) {
+                sideEffects.push("Aktivitasmu hari ini capek banget, tapi waktu tidurmu kurang—otot dan badan bisa masih terasa pegal besok.");
+            } else if (activityLevel === 'light' && sleepLatencyType === 'slow') {
+                sideEffects.push("Karena hari ini kurang banyak gerak, badan belum terlalu capek sehingga mata susah terpejam.");
+            }
+
+            if (sideEffects.length === 0) {
+                sideEffects.push("Tidak ada efek negatif! Jam tidur dan hormon kantukmu sudah seimbang untuk memulihkan tenaga.");
+            }
+
+            const sideEffectsEl = document.getElementById('res-side-effects');
+            sideEffectsEl.innerHTML = sideEffects.map(item => `<li>${item}</li>`).join('');
+
+            // Solusi & Rekomendasi Dinamis
+            const solutions = [];
+            if (parseFloat(cycles) < 4.5) {
+                const idealWakeMins = (startMins + baseLatency + blueDelay + (5 * 90)) % (24 * 60);
+                const idealH = String(Math.floor(idealWakeMins / 60)).padStart(2, '0');
+                const idealM = String(idealWakeMins % 60).padStart(2, '0');
+                solutions.push(`Coba tidur lebih awal atau pasang alarm di jam <strong>${idealH}:${idealM}</strong> supaya pas 5 siklus (7,5 jam).`);
+            }
+            if (blueLight >= 40) {
+                solutions.push("Kurangi main HP atau nyalakan fitur <em>Eye Comfort / Night Shift</em> 30 menit sebelum tidur.");
+            }
+            if (activityLevel === 'intense') {
+                solutions.push("Minum air putih yang cukup dan lakukan peregangan ringan 5 menit sebelum naik ke kasur.");
+            } else if (activityLevel === 'light') {
+                solutions.push("Usahakan jalan santai atau kena sinar matahari pagi besok supaya jam tidur malam lebih teratur.");
+            }
+            if (solutions.length === 0) {
+                solutions.push("Pertahankan jam tidur dan bangun ini setiap hari supaya badan selalu segar saat bangun pagi!");
+            }
+
+            const solutionsEl = document.getElementById('res-solutions');
+            solutionsEl.innerHTML = solutions.map(item => `<li>${item}</li>`).join('');
+        }
+
+        /* ==================== INTERAKSI 4 TAHAP SIKLUS TIDUR ==================== */
+        const stageData = [
+            {
+                badge: "Tahap 1 • Baru Merem",
+                title: "Baru Mulai Ngantuk",
+                desc: "Ini adalah masa perpindahan dari melek ke tidur. Di tahap ini kamu masih gampang kebangun kalau ada suara berisik atau lampu menyala. Kadang badan suka kaget sendiri seperti mau jatuh.",
+                wave: "Mulai Rileks & Melambat",
+                wake: "Langsung sadar, rasanya kayak baru merem sebentar",
+                icon: "fa-feather"
+            },
+            {
+                badge: "Tahap 2 • Tidur Ringan",
+                title: "Tidur Mulai Nyenyak",
+                desc: "Detak jantung makin pelan, suhu tubuh turun sedikit, dan gerakan mata berhenti. Sebagian besar waktu tidurmu (sekitar 45-50%) dihabiskan di tahap ini.",
+                wave: "Gelombang Otak Stabil",
+                wake: "Cukup segar dan tidak terasa pusing",
+                icon: "fa-cloud-moon"
+            },
+            {
+                badge: "Tahap 3 • Deep Sleep",
+                title: "Tidur Paling Pulas",
+                desc: "Fase tidur paling dalam! Pada saat inilah tubuh memperbaiki otot yang lelah, memperkuat daya tahan tubuh, dan mengisi ulang energi fisik secara maksimal.",
+                wave: "Gelombang Lambat (Delta)",
+                wake: "Kepala terasa berat, linglung, dan masih ngantuk banget",
+                icon: "fa-battery-full"
+            },
+            {
+                badge: "Tahap 4 • Fase Mimpi (REM)",
+                title: "Otak Aktif & Bermimpi",
+                desc: "Mata bergerak cepat di balik kelopak dan mimpi muncul di sini. Otak sedang menyusun memori, pelajaran hari ini, serta memulihkan kesehatan mental dan emosi.",
+                wave: "Otak Aktif Seperti Bangun",
+                wake: "Sangat mudah bangun dan biasanya masih ingat mimpinya",
+                icon: "fa-brain"
+            }
+        ];
+
+        function selectStage(index) {
+            const data = stageData[index];
+            document.getElementById('stage-badge').textContent = data.badge;
+            document.getElementById('stage-title').textContent = data.title;
+            document.getElementById('stage-desc').textContent = data.desc;
+            document.getElementById('stage-wave').textContent = data.wave;
+            document.getElementById('stage-wake').textContent = data.wake;
+            document.getElementById('stage-icon-box').innerHTML = `<i class="fa-solid ${data.icon}"></i>`;
+
+            for (let i = 0; i < 4; i++) {
+                const bar = document.getElementById(`bar-${i}`);
+                const card = document.getElementById(`card-stage-${i}`);
+                if (i === index) {
+                    bar.classList.add('ring-2', 'ring-[#143D60]', 'scale-[1.02]');
+                    card.className = "cursor-pointer p-5 rounded-2xl border-2 border-[#143D60] bg-[#DDEB9D]/35 transition";
+                } else {
+                    bar.classList.remove('ring-2', 'ring-[#143D60]', 'scale-[1.02]');
+                    card.className = "cursor-pointer p-5 rounded-2xl border border-[#A0C878]/50 bg-white hover:border-[#27667B] transition";
+                }
+            }
+        }
+
+        /* ==================== MUSIK AKUSTIK (SEMPURNA - KILLERCATS) ==================== */
+        let musicCtx = null, isMusicPlaying = false, musicTimeout = null;
+        let hasLocalMp3 = false;
+
+        function loadLocalMp3(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const audioEl = document.getElementById('local-audio-player');
+            audioEl.src = URL.createObjectURL(file);
+            hasLocalMp3 = true;
+
+            if (isMusicPlaying) {
+                clearTimeout(musicTimeout);
+                audioEl.play();
+            } else {
+                toggleAcousticMusic();
+            }
+            document.getElementById('music-text').textContent = file.name.slice(0, 16) + '...';
+        }
+
+        // Sintesis petikan gitar akustik nilon yang lembut dan natural
+        function playGuitarString(freq, startTime, duration = 2.0, volume = 0.14) {
+            if (!musicCtx) return;
+            
+            // Osilator utama (hangat) + harmonik atas (petikan senar)
+            const osc1 = musicCtx.createOscillator();
+            const osc2 = musicCtx.createOscillator();
+            const filter = musicCtx.createBiquadFilter();
+            const gain = musicCtx.createGain();
+
+            osc1.type = 'triangle';
+            osc1.frequency.setValueAtTime(freq, startTime);
+
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(freq * 2, startTime); // Harmonik oktaf
+
+            // Filter lowpass yang perlahan menutup seperti redaman senar gitar asli
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(1800, startTime);
+            filter.frequency.exponentialRampToValueAtTime(380, startTime + duration);
+
+            // Envelope petikan gitar (attack cepat, decay lembut)
+            gain.gain.setValueAtTime(0.0001, startTime);
+            gain.gain.linearRampToValueAtTime(volume, startTime + 0.025);
+            gain.gain.exponentialRampToValueAtTime(volume * 0.45, startTime + 0.35);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+            osc1.connect(filter);
+            osc2.connect(filter);
+            filter.connect(gain);
+            gain.connect(musicCtx.destination);
+
+            osc1.start(startTime);
+            osc2.start(startTime);
+            osc1.stop(startTime + duration);
+            osc2.stop(startTime + duration);
+        }
+
+        function startAcousticProgression() {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (!musicCtx) musicCtx = new AudioContext();
+            if (musicCtx.state === 'suspended') musicCtx.resume();
+
+            // Pola petikan gitar "Sempurna - Acoustic Version" (Nada Dasar E Major, tempo ~74 BPM)
+            // E -> C#m7 -> Aadd9 -> Bsus4 -> B (Intro & Verse pattern)
+            const stepDuration = 0.36; // Kecepatan petikan tiap nada (detik)
+            const songSequence = [
+                // Bar 1: E Major (Bass E2 + petikan B2, G#3, B3, E4, B3, G#3, B2)
+                { bass: 82.41, notes: [164.81, 246.94, 329.63, 415.30, 493.88, 415.30, 329.63, 246.94] },
+                // Bar 2: E Major variasi melodi atas (F#4 -> E4)
+                { bass: 82.41, notes: [164.81, 246.94, 329.63, 415.30, 554.37, 493.88, 415.30, 329.63] },
+                // Bar 3: C#m7 (Bass C#3 + petikan G#3, B3, E4, G#4, E4, B3, G#3)
+                { bass: 138.59, notes: [207.65, 246.94, 329.63, 415.30, 493.88, 415.30, 329.63, 246.94] },
+                // Bar 4: C#m7 dengan sentuhan melodi F#4 -> E4
+                { bass: 138.59, notes: [207.65, 246.94, 329.63, 415.30, 493.88, 415.30, 369.99, 329.63] },
+                // Bar 5: Aadd9 (Bass A2 + petikan E3, A3, B3, E4, B3, A3, E3)
+                { bass: 110.00, notes: [164.81, 220.00, 246.94, 329.63, 415.30, 329.63, 246.94, 220.00] },
+                // Bar 6: Aadd9 transisi ke B
+                { bass: 110.00, notes: [164.81, 220.00, 246.94, 329.63, 369.99, 329.63, 246.94, 220.00] },
+                // Bar 7: Bsus4 -> B (Bass B2 + petikan F#3, B3, E4 -> D#4, B3, F#3)
+                { bass: 123.47, notes: [185.00, 246.94, 329.63, 369.99, 311.13, 246.94, 185.00, 246.94] },
+                // Bar 8: B resolve ke E
+                { bass: 123.47, notes: [185.00, 246.94, 311.13, 369.99, 415.30, 369.99, 311.13, 246.94] }
+            ];
+
+            let barIndex = 0;
+
+            const playNextBar = () => {
+                if (!isMusicPlaying || hasLocalMp3) return;
+                const bar = songSequence[barIndex % songSequence.length];
+                const now = musicCtx.currentTime;
+
+                // Petik senar bass lembut di ketukan pertama
+                playGuitarString(bar.bass, now, 2.8, 0.16);
+
+                // Petik rangkaian arpeggio gitar
+                bar.notes.forEach((freq, idx) => {
+                    const noteTime = now + idx * stepDuration;
+                    // Beri sedikit penekanan lembut pada nada melodi tinggi (ketukan ke-5)
+                    const vol = idx === 4 ? 0.14 : 0.095;
+                    playGuitarString(freq, noteTime, 1.9, vol);
+                });
+
+                barIndex++;
+                musicTimeout = setTimeout(playNextBar, bar.notes.length * stepDuration * 1000);
+            };
+
+            playNextBar();
+        }
+
+        function toggleAcousticMusic() {
+            const icon = document.getElementById('music-icon');
+            const text = document.getElementById('music-text');
+            const audioEl = document.getElementById('local-audio-player');
+
+            if (!isMusicPlaying) {
+                isMusicPlaying = true;
+                icon.className = 'fa-solid fa-pause text-[#DDEB9D]';
+                if (!hasLocalMp3) {
+                    text.textContent = 'Jeda Akustik';
+                    startAcousticProgression();
+                } else {
+                    audioEl.play();
+                }
+            } else {
+                isMusicPlaying = false;
+                icon.className = 'fa-solid fa-music text-[#A0C878]';
+                if (!hasLocalMp3) {
+                    text.textContent = 'Sempurna (Akustik)';
+                    clearTimeout(musicTimeout);
+                } else {
+                    audioEl.pause();
+                }
+            }
+        }
+
+        /* ==================== SUARA HUJAN AMBIENT ==================== */
+        let audioCtx = null, isRainPlaying = false, rainNode = null, rainGain = null;
+        function toggleRainSound() {
+            const icon = document.getElementById('ambient-icon');
+            const text = document.getElementById('ambient-text');
+            if (!isRainPlaying) {
+                try {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (!audioCtx) audioCtx = new AudioContext();
+                    const bufferSize = audioCtx.sampleRate * 3;
+                    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    const output = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        output[i] = Math.random() * 2 - 1;
+                    }
+
+                    rainNode = audioCtx.createBufferSource();
+                    rainNode.buffer = buffer;
+                    rainNode.loop = true;
+
+                    const filter = audioCtx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.value = 420;
+
+                    rainGain = audioCtx.createGain();
+                    rainGain.gain.setValueAtTime(0.01, audioCtx.currentTime);
+                    rainGain.gain.exponentialRampToValueAtTime(0.12, audioCtx.currentTime + 1.2);
+
+                    rainNode.connect(filter);
+                    filter.connect(rainGain);
+                    rainGain.connect(audioCtx.destination);
+                    rainNode.start();
+
+                    isRainPlaying = true;
+                    icon.className = 'fa-solid fa-volume-xmark text-[#DDEB9D]';
+                    text.textContent = 'Matikan Hujan';
+                } catch (e) {}
+            } else {
+                if (rainGain && audioCtx) {
+                    rainGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
+                    setTimeout(() => { if (rainNode) rainNode.stop(); }, 600);
+                }
+                isRainPlaying = false;
+                icon.className = 'fa-solid fa-cloud-rain text-[#A0C878]';
+                text.textContent = 'Suara Hujan';
+            }
+        }
+
+        // Inisialisasi saat halaman dimuat
+        window.addEventListener('resize', resizeCanvas);
+        window.onload = function() {
+            resizeCanvas();
+            requestAnimationFrame(animateSplash);
+            autoDismissTimeout = setTimeout(dismissSplash, 10000);
+            analyzeSleep();
+        };
+    </script>
+</body>
+</html>
